@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f4f0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Планировка кухни-гостиной</title>
+  </head>
+  <body>
+    <main class="app">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Дом, планировки">
+          <span class="brand-mark">п</span><span>план<span class="brand-light">/</span>дом</span>
+        </a>
+        <div class="top-meta"><span class="live-dot"></span> Исследовательский эскиз <span class="meta-divider">·</span> прямоугольная геометрия</div>
+        <div class="top-index">ВАРИАНТ <b id="projectIndex">02</b></div>
+      </header>
+      <section class="intro">
+        <div>
+          <div class="eyebrow">ПЛАНИРОВКА · КУХНЯ-ГОСТИНАЯ</div>
+          <h1>Больше места<br />для <em>жизни.</em></h1>
+        </div>
+          <p class="intro-copy">Четыре сохранённых сценария.<br />В центре — открытая кухня<br class="desktop-break" /> и свободная гостиная.</p>
+      </section>
+      <nav class="options" aria-label="Варианты планировки" id="options"></nav>
+      <a class="walkthrough-link" id="walkthroughLink" href="./walk-04.html" hidden>Пройти вариант 04 в 3D <span aria-hidden="true">↗</span></a>
+      <section class="workspace">
+        <div class="scene-card">
+          <div class="scene-head">
+            <div><span class="scene-label">ПЛАН КОМНАТЫ</span><span class="scene-sub" id="sceneSub"> · вид сверху</span></div>
+            <div class="view-switch"><button class="view-btn active" id="topView">План</button><button class="view-btn" id="roomView">Обзор</button><button class="view-btn" id="sofaView">С дивана</button></div>
+          </div>
+          <div class="scene-wrap" id="scene">
+            <div class="architectural-plan" id="architecturalPlan" aria-label="Архитектурный план помещения"></div>
+            <div class="plan-annotations" aria-hidden="true">
+              <span class="plan-entrance">ВХОД · дверь наружу</span>
+              <span class="plan-size">350 × 500 см · прямоугольник</span>
+              <span class="plan-boiler">КОТЁЛ · доступ сохранить</span>
+              <span class="plan-balcony">ЛОДЖИЯ · дверь 85 см · остекление</span>
+            </div>
+          </div>
+          <div class="scene-footer"><span><i class="legend-wall"></i>Стены</span><span><i class="legend-kitchen"></i>Кухня</span><span><i class="legend-furn"></i>Мебель</span><span class="drag-hint" id="dragHint">Планировка · ТВ и ось просмотра выделены</span><button id="reset" class="reset">Сбросить вид ↺</button></div>
+        </div>
+        <aside class="details">
+          <div class="detail-title"><div><div class="eyebrow">ВЫБРАННЫЙ СЦЕНАРИЙ</div><h2 id="optionTitle"></h2></div><span class="option-number" id="optionNo"></span></div>
+          <p class="summary" id="summary"></p>
+          <div class="metrics" id="metrics"></div>
+          <div class="pros-cons"><div class="pc-block"><div class="pc-label good">＋ СИЛЬНЫЕ СТОРОНЫ</div><ul id="pros"></ul></div><div class="pc-block"><div class="pc-label caution">− ЧТО УЧЕСТЬ</div><ul id="cons"></ul></div></div>
+          <div class="note"><span>i</span><p>Прямоугольная геометрия 3,50 × 5,00 м = 17,50 м²; площадь по плану отдельно — 17,35 м². Непроверенный конструктивный выступ не выдуман и не включён. Мебельные и сервисные размеры требуют обмера; доступ к котлу сохранить.</p></div>
+        </aside>
+      </section>
+      <footer class="footer"><span>КУХНЯ-ГОСТИНАЯ <b>·</b> 62,65 м² квартира</span><span>ПРЕДВАРИТЕЛЬНАЯ КОНЦЕПЦИЯ <b>—</b> НЕ РАБОЧИЙ ПРОЕКТ</span></footer>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

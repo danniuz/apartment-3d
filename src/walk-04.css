@@ -1,0 +1,21 @@
+:root { color-scheme: light; font-family:Arial,Helvetica,sans-serif; font-synthesis:none; }
+* { box-sizing:border-box; }
+html,body { margin:0;width:100%;height:100%;overflow:hidden;background:#d8d8d2; }
+.walk-scene { position:relative;width:100%;height:100%;overflow:hidden; }
+#walkCanvas { display:block;width:100%;height:100%;outline:0;cursor:grab;touch-action:none; }
+#walkCanvas:focus-visible { outline:2px solid #879887;outline-offset:-4px; }
+#walkCanvas:active { cursor:grabbing; }
+.walk-back,.walk-caption,.walk-help { position:absolute;z-index:2;color:#25332f;text-shadow:0 1px 12px #fff9; }
+.walk-back { top:24px;left:28px;padding:8px 11px;border-radius:5px;background:#f8f6eff0;color:#25332f;text-decoration:none;font-size:12px;font-weight:600;letter-spacing:.02em; }
+.walk-back span { font-size:17px;margin-right:8px; }
+.walk-caption { top:24px;right:28px;display:grid;gap:5px;text-align:right;max-width:min(38vw,320px);padding:10px 13px;border:1px solid #fff9;border-radius:8px;background:#f8f6efc9;backdrop-filter:blur(8px); }
+.walk-kicker { font-size:9px;letter-spacing:.16em;font-weight:700;color:#66776d; }
+.walk-caption strong { font:600 16px Arial,Helvetica,sans-serif; }
+.walk-help { bottom:20px;left:50%;transform:translateX(-50%);margin:0;padding:10px 15px;border:1px solid #ffffff9e;border-radius:12px;background:#f8f6efdb;backdrop-filter:blur(12px);font-size:11px;line-height:1.45;text-align:center;max-width:min(600px,calc(100% - 32px)); }
+.walk-help.is-locked { background:#f8f6efb3; }
+.walk-disclosure { position:absolute;right:24px;bottom:20px;margin:0;color:#435148;background:#f8f6efb8;padding:7px 10px;border-radius:4px;font-size:9px; }
+@media(max-width:1100px) {
+  .walk-help { bottom:43px;width:min(460px,calc(100% - 32px)); }
+  .walk-disclosure { left:50%;right:auto;bottom:12px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);text-align:center; }
+}
+@media(max-width:600px) { .walk-back{top:17px;left:16px}.walk-caption{top:17px;right:14px;max-width:45vw}.walk-caption strong{font-size:13px}.walk-help{bottom:15px;width:calc(100% - 24px);font-size:10px;padding:8px 10px}.walk-disclosure{bottom:78px;right:12px;left:auto;transform:none;width:auto;font-size:8px;max-width:54vw} }
