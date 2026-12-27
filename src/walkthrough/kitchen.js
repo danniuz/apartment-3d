@@ -195,7 +195,7 @@ export function buildKitchen({ scene, model, materials, addObstacle, addContactS
   for (const [index, [x, z, width, depth]] of [
     [basinX - .19, basinZ, .035, .52], [basinX + .19, basinZ, .035, .52],
     [basinX, basinZ - .26, .34, .035], [basinX, basinZ + .26, .34, .035]
-  ].entries()) appliance.box(`sink-rim-${index + 1}`, x, counterTop - .012, z, width, .024, depth, sinkRim, 'fixture');
+  ].entries()) appliance.box(`sink-rim-${index + 1}`, x, counterTop - .010, z, width, .024, depth, sinkRim, 'fixture');
   const faucetX = .56, faucetZ = sink.z + sink.d * .18;
   appliance.cylinder('faucet-base', faucetX, counterTop + .008, faucetZ, .035, .016, materials.charcoal);
   appliance.cylinder('faucet-upright', faucetX, counterTop + .11, faucetZ, .014, .22, materials.charcoal);
@@ -309,7 +309,7 @@ export function buildKitchen({ scene, model, materials, addObstacle, addContactS
   for (const [index, [x, z, rotation]] of [
     [sofa.x + .26, sofa.z + .23, -.28], [sofa.x + sofa.w - .26, sofa.z + .24, .24]
   ].entries()) {
-    const pillow = living.box(`sofa-throw-pillow-${index + 1}`, x, .70, z, .36, .34, .13,
+    const pillow = living.box(`sofa-throw-pillow-${index + 1}`, x, .702, z, .36, .34, .13,
       index ? materials.terracotta : materials.ivory, 'other', .09);
     pillow.rotation.y = rotation;
     // Rotation changes the projected bounds; refresh the obstacle from the

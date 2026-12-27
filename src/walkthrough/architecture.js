@@ -164,17 +164,17 @@ function frameWindow(group, id, axis, center, wallCoordinate, width, bottom, top
       name === 'glass', addObstacle);
   make('glass', center, y, width - .012, top - bottom - .04);
   for (const edge of [-width / 2, width / 2]) {
-    make('side-frame', xAxis ? center + edge : center + edge, y, .045, top - bottom + .07);
+    make('side-frame', center + edge, y, .045, top - bottom + .07, .069);
   }
   make('sill', center, bottom, width + .08, .075, .15);
-  make('head', center, top, width + .05, .06, .12);
+  make('head', center, top, width + .05, .06, .124);
   for (let index = 1; index < splitCount; index++) {
     const position = center - width / 2 + width * index / splitCount;
     const lowerTransomY = bottom + (top - bottom) * .38;
     if (id === 'bedroom-child-window') {
-      make('upper-mullion', position, (lowerTransomY + top) / 2, .035, top - lowerTransomY);
+      make('upper-mullion', position, (lowerTransomY + top) / 2, .035, top - lowerTransomY, .069);
     } else {
-      make('mullion', position, y, .035, top - bottom);
+      make('mullion', position, y, .035, top - bottom, .069);
     }
   }
   if (id === 'bedroom-child-window' || id.startsWith('bedroom-main-window-')) {
@@ -295,21 +295,18 @@ export function buildArchitecture({ scene, apartment, materials: sharedMaterials
         }
         // Door leaf and its jambs are owned by the door module. Here only the
         // fixed construction around the rough opening is built.
-        const jambMaterial = trim;
         const balcony = opening.kind === 'balcony-door';
         const doorBottom = balcony ? .08 : 0;
         const doorTop = balcony ? 2.52 : 2.08;
         const doorHeight = doorTop - doorBottom;
+        const casingWidth = .055;
+        const casingHeight = doorHeight - casingWidth / 2;
         const doorCenterY = (doorBottom + doorTop) / 2;
         const { closed, open } = doorAngles(centerline, opening.id);
         const normal = swingDirection(closed, open);
         for (const [i, point] of [p0, p1].entries()) {
           const axisX = Math.sign(p1.x - p0.x), axisZ = Math.sign(p1.z - p0.z);
           const outside = i === 0 ? -1 : 1;
-          box(root, `${opening.id}-jamb-${i}`,
-            [point.x - axisX * outside * .01, doorCenterY, point.z - axisZ * outside * .01],
-            p0.x === p1.x ? [wall.thicknessM, doorHeight, .02] : [.02, doorHeight, wall.thicknessM],
-            jambMaterial, false, addObstacle);
           box(root, `${opening.id}-reveal-${i}`,
             [point.x - axisX * outside * .01, doorCenterY, point.z - axisZ * outside * .01],
             p0.x === p1.x ? [wall.thicknessM + .01, doorHeight, .02] : [.02, doorHeight, wall.thicknessM + .01],
@@ -319,8 +316,9 @@ export function buildArchitecture({ scene, apartment, materials: sharedMaterials
             const normalX = horizontal ? 0 : side * (wall.thicknessM / 2 + .009);
             const normalZ = horizontal ? side * (wall.thicknessM / 2 + .009) : 0;
             box(root, `${opening.id}-casing-${i}-${side}`,
-              [point.x + normalX, doorCenterY, point.z + normalZ],
-              horizontal ? [.055, doorHeight, .022] : [.022, doorHeight, .055], trim, false, addObstacle);
+              [point.x + normalX, doorBottom + casingHeight / 2, point.z + normalZ],
+              horizontal ? [casingWidth, casingHeight, .022] : [.022, casingHeight, casingWidth],
+              trim, false, addObstacle);
           }
           const stopDepth = .012, tangentWidth = .018;
           const stopOffset = wall.thicknessM / 2 + .09 / 2 + .004 - .045 / 2 - stopDepth / 2;
@@ -336,7 +334,9 @@ export function buildArchitecture({ scene, apartment, materials: sharedMaterials
           box(root, `${opening.id}-head-casing-${side}`,
             [center.x + (horizontal ? 0 : side * (wall.thicknessM / 2 + .009)), doorTop,
               center.z + (horizontal ? side * (wall.thicknessM / 2 + .009) : 0)],
-            horizontal ? [opening.widthM, .055, .022] : [.022, .055, opening.widthM], trim, false, addObstacle);
+            horizontal ? [opening.widthM + casingWidth, casingWidth, .022]
+              : [.022, casingWidth, opening.widthM + casingWidth],
+            trim, false, addObstacle);
         }
       }
       cursor = Math.max(cursor, end);
