@@ -33,11 +33,15 @@ export function buildKitchen({ scene, model, materials, addObstacle, addContactS
   };
   const mainRun = find('Основной ряд кухни');
   const returnRun = find('Возврат кухни');
-  const fridge = find('Холодильник');
   const sink = find('Мойка');
   const hob = find('Варочная панель');
-  const worktop = find('Рабочая поверхность');
   const boiler = model.items.find(item => item.kind === 'boiler');
+  const tallUnits = model.tallUnits;
+  if (!Array.isArray(tallUnits) || tallUnits.length !== 2) throw new Error('Kitchen #04 requires two shared tall-unit bounds');
+  const fridgeUnit = tallUnits.find(unit => unit.appliance === 'Холодильник');
+  if (!fridgeUnit || !tallUnits.some(unit => unit.appliance === 'Котёл')) {
+    throw new Error('Kitchen #04 requires shared bounds for both tall appliances');
+  }
   const { box } = createGeometryFactories({
     scene, group: groups.cabinetry, materials, addObstacle
   });
@@ -54,125 +58,149 @@ export function buildKitchen({ scene, model, materials, addObstacle, addContactS
     addContactShadow({ group, id, x, z, width, depth, opacity });
 
   const counterTop = .945;
-  const counterCenterY = counterTop - .035;
+  const stoneThickness = .07;
+  const stoneBottomY = counterTop - stoneThickness;
+  const counterCenterY = counterTop - stoneThickness / 2;
+  const stoneRevealHeight = .014;
   const underCabinetLedMaterial = new THREE.MeshStandardMaterial({
     color: '#f7d8a2', emissive: '#d39a4d', emissiveIntensity: .42, roughness: .3
   });
   const hobRingMaterial = new THREE.MeshStandardMaterial({ color: '#444a47' });
   const gasPipeMaterial = new THREE.MeshStandardMaterial({ color: '#bd8b45', roughness: .32 });
   const heatingPipeMaterial = new THREE.MeshStandardMaterial({ color: '#a9aaa3', roughness: .32 });
-  const fridgeFront = fridge.z + fridge.d;
+  const bowlWidth = .355;
+  const rowCenterX = mainRun.x + mainRun.w / 2;
+  const sinkCenterX = sink.x + sink.w / 2;
+  const carcassWidth = mainRun.w - .028;
+  const carcassCenterX = mainRun.x + carcassWidth / 2;
+  const frontCenterX = mainRun.x + mainRun.w - .0155;
+  const detailCenterX = mainRun.x + mainRun.w - .0015;
   const mainCounterSpans = [
-    [mainRun.z, fridge.z],
-    [fridgeFront, worktop.z],
-    [worktop.z, worktop.z + worktop.d],
-    [worktop.z + worktop.d, mainRun.z + mainRun.d]
+    { start: mainRun.z, end: sink.z, sinkCutout: false },
+    { start: sink.z, end: sink.z + sink.d, sinkCutout: true },
+    { start: sink.z + sink.d, end: mainRun.z + mainRun.d, sinkCutout: false }
   ];
-  for (const [index, [start, end]] of mainCounterSpans.entries()) {
-    if (end <= start) continue;
+  for (const [index, { start, end, sinkCutout }] of mainCounterSpans.entries()) {
     const length = end - start, mid = (start + end) / 2;
-    addShadow(groups.cabinetry, `kitchen-run-shadow-${index + 1}`, .31, mid, .94, length + .12, .52);
-    const sinkStart = sink.z, sinkEnd = sink.z + sink.d;
-    const cutStart = Math.max(start, sinkStart), cutEnd = Math.min(end, sinkEnd);
-    if (cutStart < cutEnd) {
-      for (const [side, sectionStart, sectionEnd] of [
-        ['before-sink', start, cutStart], ['after-sink', cutEnd, end]
-      ]) {
-        if (sectionEnd - sectionStart > .02) {
-          box(`kitchen-base-run-${index + 1}-${side}`, .31, .44,
-            (sectionStart + sectionEnd) / 2, mainRun.w, .88,
-            sectionEnd - sectionStart, materials.sage, 'furniture', .035);
-        }
-      }
-      const bowlWidth = .355;
-      const sideWidth = (mainRun.w - bowlWidth) / 2;
-      box(`kitchen-base-run-${index + 1}-under-sink-lowered`, .31, .815 / 2, (cutStart + cutEnd) / 2,
-        bowlWidth, .815, cutEnd - cutStart, materials.sage, 'furniture', .018);
-      for (const [side, sign] of [['left', -1], ['right', 1]]) {
+    addShadow(groups.cabinetry, `kitchen-run-shadow-${index + 1}`, rowCenterX, mid, .94, length + .12, .52);
+    if (sinkCutout) {
+      box(`kitchen-base-run-${index + 1}-under-sink-lowered`, sinkCenterX, .815 / 2, mid,
+        bowlWidth, .815, length, materials.sage, 'furniture', .018);
+      const leftWidth = sinkCenterX - bowlWidth / 2 - mainRun.x;
+      const rightWidth = mainRun.x + carcassWidth - (sinkCenterX + bowlWidth / 2);
+      const sidePanels = [
+        ['left', mainRun.x + leftWidth / 2, leftWidth],
+        ['right', sinkCenterX + bowlWidth / 2 + rightWidth / 2, rightWidth]
+      ];
+      for (const [side, panelX, panelWidth] of sidePanels) {
         box(`kitchen-base-run-${index + 1}-sink-side-riser-${side}`,
-          .31 + sign * (bowlWidth / 2 + sideWidth / 2), .44, (cutStart + cutEnd) / 2,
-          sideWidth, .88, cutEnd - cutStart, materials.sage, 'furniture', .018);
+          panelX, .44, mid, panelWidth, .88, length, materials.sage, 'furniture', .018);
       }
     } else {
-      box(`kitchen-base-run-${index + 1}`, .31, .44, mid,
-        mainRun.w, .88, length, materials.sage, 'furniture', .035);
+      box(`kitchen-base-run-${index + 1}`, carcassCenterX, .44, mid,
+        carcassWidth, .88, length, materials.sage, 'furniture', .035);
     }
     for (let z = start + .015, panel = 0; z < end - .02; z += .52, panel++) {
       const panelLength = Math.min(.50, end - z - .015);
       if (panelLength <= .02) break;
-      box(`kitchen-front-${index + 1}-${panel + 1}`, .635, .44, z + panelLength / 2,
+      box(`kitchen-front-${index + 1}-${panel + 1}`, frontCenterX, .44, z + panelLength / 2,
         .025, .76, panelLength, materials.sage, 'furniture', .012);
-      box(`kitchen-pull-${index + 1}-${panel + 1}`, .655, .48, z + .075,
-        .012, .025, .075, materials.brass, 'furniture', .006);
+      box(`kitchen-pull-${index + 1}-${panel + 1}`, detailCenterX, .48, z + .075,
+        .003, .025, .075, materials.brass, 'furniture');
     }
-    if (cutStart < cutEnd) {
-      const cutMid = (cutStart + cutEnd) / 2;
-      for (const [side, topStart, topEnd] of [['a', start, cutStart], ['b', cutEnd, end]]) {
-        if (topEnd - topStart > .02) box(`stone-counter-${index + 1}-${side}`, .31, counterCenterY,
-          (topStart + topEnd) / 2, .66, .07, topEnd - topStart, materials.stone, 'furniture', .025);
-      }
-      const sideWidth = (.66 - .36) / 2;
-      for (const [side, x] of [['left', .31 - .18 - sideWidth / 2], ['right', .31 + .18 + sideWidth / 2]]) {
-        box(`sink-counter-${side}`, x, counterCenterY, cutMid, sideWidth, .07, cutEnd - cutStart, materials.stone, 'furniture', .018);
+    if (sinkCutout) {
+      const sideWidth = (mainRun.w - bowlWidth) / 2;
+      for (const [side, x] of [['left', mainRun.x + sideWidth / 2], ['right', mainRun.x + mainRun.w - sideWidth / 2]]) {
+        box(`sink-counter-${side}`, x, counterCenterY, mid, sideWidth, .07, length, materials.stone, 'furniture', .018);
       }
     } else {
-      box(`stone-counter-${index + 1}`, .31, counterCenterY, mid, .66, .07, length + .025, materials.stone, 'furniture', .025);
+      box(`stone-counter-${index + 1}`, rowCenterX, counterCenterY, mid,
+        mainRun.w, .07, length, materials.stone, 'furniture', .025);
     }
-    box(`brass-counter-reveal-${index + 1}`, .65, .91, mid, .012, .014, length, materials.brass, 'furniture');
+    const revealStart = Math.max(start, returnRun.z + returnRun.d);
+    if (end > revealStart) {
+      const revealId = `brass-counter-reveal-${index + 1}`;
+      const revealY = stoneBottomY - stoneRevealHeight / 2;
+      box(revealId, mainRun.x + mainRun.w - .011, revealY, (revealStart + end) / 2,
+        .022, stoneRevealHeight, end - revealStart, materials.brass);
+      // The visible trim widens inward to meet the stone's flat underside;
+      // retain the prior trim obstacle exactly (x=.608..620, y=.861..875).
+      addObstacle({
+        id: `kitchen:${revealId}`, owner: 'kitchen', kind: 'furniture',
+        minX: mainRun.x + mainRun.w - .012, maxX: mainRun.x + mainRun.w,
+        minY: revealY - stoneRevealHeight / 2, maxY: stoneBottomY,
+        minZ: revealStart, maxZ: end
+      });
+    }
   }
   addShadow(groups.cabinetry, 'kitchen-return-shadow', returnRun.x + returnRun.w / 2, returnRun.z + returnRun.d / 2,
     returnRun.w + .18, returnRun.d + .16, .5);
   box('kitchen-return-cabinet', returnRun.x + returnRun.w / 2, .44,
     returnRun.z + returnRun.d / 2, returnRun.w, .88, returnRun.d, materials.sage, 'furniture', .035);
   box('kitchen-return-stone', returnRun.x + returnRun.w / 2, counterCenterY,
-    returnRun.z + returnRun.d / 2, returnRun.w + .025, .07, returnRun.d + .025, materials.stone, 'furniture', .025);
+    returnRun.z + returnRun.d / 2, returnRun.w, .07, returnRun.d, materials.stone, 'furniture', .025);
 
-  for (const [index, [start, end]] of [[.62, fridge.z - .05], [fridgeFront + .05, 4.35]].entries()) {
-    if (end <= start) continue;
-    const length = end - start;
-    // The rear face sits flush at x=0; the cabinet projects into the room.
-    box(`upper-cabinet-${index + 1}`, .21, 1.97, (start + end) / 2,
+  for (const unit of tallUnits) {
+    const centerZ = unit.z + unit.d / 2;
+    const prefix = unit.appliance === 'Холодильник' ? 'refrigerator' : 'boiler';
+    const bodyWidth = unit.w - .028;
+    const bodyCenterX = unit.x + bodyWidth / 2;
+    const frontX = unit.x + unit.w - .0155;
+    const detailX = unit.x + unit.w - .0015;
+    box(`${prefix}-tall-cabinet-body`, bodyCenterX, unit.height / 2, centerZ,
+      bodyWidth, unit.height, unit.d, materials.ivory, 'furniture');
+    if (unit.appliance === 'Холодильник') {
+      box('refrigerator-built-in-door', frontX, .96, centerZ, .025, 1.82, unit.d - .035,
+        materials.ivory, 'furniture', .01);
+      box('refrigerator-overhead-front', frontX, 2.29, centerZ, .025, .76, unit.d - .035,
+        materials.ivory, 'furniture', .01);
+      box('refrigerator-flush-pull-recess', detailX, 1.15, unit.z + .08,
+        .003, .22, .012, materials.sage, 'furniture');
+    } else {
+      box('boiler-closed-service-front', frontX, 1.35, centerZ, .025, unit.height - .06, unit.d - .035,
+        materials.ivory, 'furniture', .01);
+      box('boiler-service-panel-top-seam', detailX, 1.35, centerZ, .003, .004, .36, materials.sage, 'furniture');
+      box('boiler-service-panel-bottom-seam', detailX, 1.65, centerZ, .003, .004, .36, materials.sage, 'furniture');
+      box('boiler-service-panel-left-seam', detailX, 1.50, centerZ - .18, .003, .30, .004, materials.sage, 'furniture');
+      box('boiler-service-panel-right-seam', detailX, 1.50, centerZ + .18, .003, .30, .004, materials.sage, 'furniture');
+      for (let vent = 0; vent < 6; vent++) {
+        box(`boiler-front-vent-${vent + 1}`, detailX, 2.27 + vent * .035, centerZ,
+          .003, .005, .34, materials.sage, 'furniture');
+      }
+      box('boiler-flush-pull-recess', detailX, 1.85, unit.z + .08,
+        .003, .18, .012, materials.sage, 'furniture');
+    }
+  }
+
+  const upperStart = Math.max(mainRun.z, returnRun.z + returnRun.d);
+  const upperEnd = mainRun.z + mainRun.d;
+  if (upperEnd > upperStart) {
+    const length = upperEnd - upperStart;
+    box('upper-cabinet-main', .21, 1.97, (upperStart + upperEnd) / 2,
       .42, .9, length, materials.ivory, 'furniture', .035);
-    for (let z = start + .015, panel = 0; z < end - .02; z += .62, panel++) {
-      const panelLength = Math.min(.60, end - z - .015);
+    for (let z = upperStart + .015, panel = 0; z < upperEnd - .02; z += .62, panel++) {
+      const panelLength = Math.min(.60, upperEnd - z - .015);
       if (panelLength <= .02) break;
-      box(`upper-front-${index + 1}-${panel + 1}`, .42, 1.97, z + panelLength / 2,
+      box(`upper-front-${panel + 1}`, .42, 1.97, z + panelLength / 2,
         .025, .82, panelLength, materials.ivory, 'furniture', .012);
     }
-    box(`under-cabinet-warm-led-${index + 1}`, .405, 1.505, (start + end) / 2,
+    box('under-cabinet-warm-led-main', .405, 1.505, (upperStart + upperEnd) / 2,
       .018, .012, length, underCabinetLedMaterial);
     const wash = new THREE.PointLight(0xffdfb5, 1.25, Math.min(3.2, length + .5), 2);
-    wash.name = `under-cabinet-light-wash-${index + 1}`;
-    wash.position.set(.56, 1.47, (start + end) / 2);
+    wash.name = 'under-cabinet-light-wash-main';
+    wash.position.set(.56, 1.47, (upperStart + upperEnd) / 2);
     groups.decor.add(wash);
   }
-  box('stone-splashback-main', .045, 1.28, 2.175, .055, .52, 3.55, materials.stone);
+  const splashStart = mainRun.z + .125;
+  const splashEnd = mainRun.z + mainRun.d;
+  box('stone-splashback-main', .045, 1.27, (splashStart + splashEnd) / 2,
+    .055, .50, splashEnd - splashStart, materials.stone);
   box('stone-splashback-return', 1.085, 1.28, .045, .93, .52, .055, materials.stone);
 
-  addShadow(groups.appliances, 'refrigerator-shadow', fridge.x + fridge.w / 2, fridge.z + fridge.d / 2,
-    fridge.w + .18, fridge.d + .15, .52);
-  appliance.box('refrigerator-body', fridge.x + fridge.w / 2, .93, fridge.z + fridge.d / 2,
-    fridge.w * .94, 1.86, fridge.d * .94, new THREE.MeshStandardMaterial({ color: '#c7cbc7', roughness: .3 }),
-    'furniture', .07);
-  const bodyOuterX = fridge.x + fridge.w / 2 + fridge.w * .94 / 2;
-  const doorGap = .0235;
-  const doorMinX = bodyOuterX + doorGap;
-  const doorCenterX = doorMinX + .0125;
-  appliance.box('refrigerator-door-gasket', bodyOuterX + doorGap / 2, .98, fridge.z + fridge.d / 2,
-    doorGap, 1.74, fridge.d * .82, materials.charcoal, 'furniture');
-  for (const [index, y] of [.35, .98, 1.61].entries()) {
-    appliance.box(`refrigerator-door-mount-${index + 1}`, bodyOuterX + doorGap / 2, y,
-      fridge.z + fridge.d / 2, doorGap, .085, .045, materials.brass, 'furniture');
-  }
-  appliance.box('refrigerator-door', doorCenterX, .98, fridge.z + fridge.d / 2,
-    .025, 1.74, fridge.d * .82, new THREE.MeshStandardMaterial({ color: '#d3d5d0', roughness: .32 }), 'furniture');
-  appliance.box('refrigerator-handle', doorCenterX + .025, 1.02, fridge.z + fridge.d * .79,
-    .025, .42, .02, new THREE.MeshStandardMaterial({ color: '#777e79', roughness: .3 }), 'furniture');
-
-  const basinX = sink.x + sink.w / 2, basinZ = sink.z + sink.d / 2;
+  const basinX = sinkCenterX, basinZ = sink.z + sink.d / 2;
   const sinkRim = new THREE.MeshStandardMaterial({ color: '#c4cbc6', roughness: .38, metalness: .08 });
   const sinkInterior = new THREE.MeshStandardMaterial({ color: '#aeb9b3', roughness: .42, metalness: .05 });
-  const bowlWidth = .355, bowlDepth = .50, wallThickness = .018;
+  const bowlDepth = .50, wallThickness = .018;
   const bowlBottomY = .815, bowlTopY = .936, bowlWallHeight = bowlTopY - bowlBottomY;
   appliance.box('sink-bowl-bottom', basinX, bowlBottomY + wallThickness / 2, basinZ,
     bowlWidth - wallThickness * 2, wallThickness, bowlDepth - wallThickness * 2, sinkInterior);
@@ -212,24 +240,11 @@ export function buildKitchen({ scene, model, materials, addObstacle, addContactS
   appliance.box('induction-hob', hob.x + hob.w / 2, counterTop + .0125, hob.z + hob.d / 2,
     hob.w, .025, hob.d, materials.charcoal, 'fixture');
   for (const [index, z] of [hob.z + .15, hob.z + .35].entries()) {
-    appliance.cylinder(`hob-ring-${index + 1}`, .3, counterTop + .0305, z, .055, .012, hobRingMaterial);
+    appliance.cylinder(`hob-ring-${index + 1}`, rowCenterX - .01, counterTop + .0305, z, .055, .012, hobRingMaterial);
   }
 
   if (boiler) {
-    addShadow(groups.appliances, 'boiler-wall-shadow', boiler.x + boiler.w / 2, boiler.z + boiler.d / 2,
-      boiler.w + .2, boiler.d + .14, .45);
-    appliance.box('boiler-casing', boiler.x + boiler.w / 2, 1.68, boiler.z + boiler.d / 2,
-      boiler.w, 1.34, boiler.d, materials.ivory, 'fixture', .045);
-    appliance.box('boiler-control-display', boiler.x + boiler.w + .012, 1.68, boiler.z + boiler.d / 2,
-      .018, .10, .19, new THREE.MeshStandardMaterial({ color: '#384346', roughness: .3 }), 'fixture');
-    appliance.box('boiler-display-glow', boiler.x + boiler.w + .023, 1.69, boiler.z + boiler.d / 2,
-      .004, .025, .07, new THREE.MeshStandardMaterial({
-        color: '#b7d2cb', emissive: '#6f9c8e', emissiveIntensity: .4
-      }), 'fixture');
-    for (const [index, [y, color]] of [[1.52, materials.brass], [1.40, materials.charcoal]].entries()) {
-      appliance.cylinder(`boiler-control-knob-${index + 1}`, boiler.x + boiler.w + .025, y,
-        boiler.z + boiler.d / 2 + (index ? .055 : -.055), .025, .018, color, 'fixture');
-    }
+    // Keep service pipes at their existing coordinates inside the closed cabinet zone.
     for (const [index, [x, z, pipeMaterial]] of [
       [.11, 4.48, gasPipeMaterial], [.18, 4.65, heatingPipeMaterial],
       [.25, 4.82, heatingPipeMaterial], [.32, 4.96, heatingPipeMaterial]

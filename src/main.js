@@ -60,14 +60,57 @@ function buildKitchen(variant, model) {
   const main = model.items.find(item => item.kind === 'kitchen-base')
     ?? model.items.find(item => item.name === 'Основной ряд кухни');
   const x = main.x + main.w / 2, z = main.z + main.d / 2;
+  const upperMaterial = variant.exploratory
+    ? new THREE.MeshStandardMaterial({ color: 0xf2eee6, roughness: 0.72 })
+    : material.upper;
+  const upperBottom = variant.exploratory ? 1.52 : 0.96;
+  const upperTop = 2.6;
+  const upperHeight = upperTop - upperBottom;
+  const upperCenterY = (upperTop + upperBottom) / 2;
+  const upperSeamHeight = variant.exploratory ? upperHeight - 0.1 : 1.42;
+  const mainTopOverhang = variant.exploratory ? 0 : 0.05;
+  const mainTopDepthOverhang = variant.exploratory ? 0 : 0.04;
   box(roomGroup, x, 0.45, z, main.w, 0.9, main.d, material.kitchen);
-  box(roomGroup, x, 0.92, z, main.w + 0.05, 0.06, main.d + 0.04, material.wall);
-  box(roomGroup, x - 0.11, 1.78, z, 0.38, 1.64, main.d, material.upper);
+  box(roomGroup, x, 0.92, z, main.w + mainTopOverhang, 0.06, main.d + mainTopDepthOverhang, material.wall);
+  box(roomGroup, x - 0.11, upperCenterY, z, 0.38, upperHeight, main.d, upperMaterial);
   const modulePositions = [main.z + 0.32, main.z + 1.02, main.z + 1.72, main.z + 2.34];
   for (const pos of modulePositions) {
     if (pos > main.z + main.d) continue;
     box(roomGroup, x, 0.44, pos, 0.014, 0.72, 0.014, new THREE.MeshStandardMaterial({ color: 0x89958d }), false);
-    box(roomGroup, x - 0.11, 1.78, pos, 0.014, 1.42, 0.014, new THREE.MeshStandardMaterial({ color: 0x98a49c }), false);
+    box(roomGroup, x - 0.11, upperCenterY, pos, 0.014, upperSeamHeight, 0.014,
+      new THREE.MeshStandardMaterial({ color: variant.exploratory ? 0xcac5bb : 0x98a49c }), false);
+  }
+  if (variant.exploratory) {
+    const tallMaterials = {
+      body: new THREE.MeshStandardMaterial({ color: 0xf2eee6, roughness: 0.72 }),
+      front: new THREE.MeshStandardMaterial({ color: 0xf5f1e9, roughness: 0.68 }),
+      seam: new THREE.MeshStandardMaterial({ color: 0xcac5bb, roughness: 0.8 }),
+      vent: new THREE.MeshStandardMaterial({ color: 0xaaa99f, roughness: 0.85 })
+    };
+    for (const unit of model.tallUnits) {
+      const cz = unit.z + unit.d / 2;
+      const carcassWidth = unit.w - .028;
+      const frontCenterX = unit.x + unit.w - .0155;
+      const detailCenterX = unit.x + unit.w - .0015;
+      box(roomGroup, unit.x + carcassWidth / 2, unit.height / 2, cz,
+        carcassWidth, unit.height, unit.d, tallMaterials.body);
+      if (unit.appliance === 'Холодильник') {
+        box(roomGroup, frontCenterX, .96, cz, .025, 1.82, unit.d - .035, tallMaterials.front);
+        box(roomGroup, frontCenterX, 2.29, cz, .025, .76, unit.d - .035, tallMaterials.front);
+        box(roomGroup, detailCenterX, 1.15, unit.z + .08, .003, .22, .012, tallMaterials.seam, false);
+      } else {
+        box(roomGroup, frontCenterX, 1.35, cz, .025, unit.height - .06, unit.d - .035, tallMaterials.front);
+        box(roomGroup, detailCenterX, 1.35, cz, .003, .004, .36, tallMaterials.seam, false);
+        box(roomGroup, detailCenterX, 1.65, cz, .003, .004, .36, tallMaterials.seam, false);
+        box(roomGroup, detailCenterX, 1.50, cz - .18, .003, .30, .004, tallMaterials.seam, false);
+        box(roomGroup, detailCenterX, 1.50, cz + .18, .003, .30, .004, tallMaterials.seam, false);
+        for (let vent = 0; vent < 6; vent++) {
+          box(roomGroup, detailCenterX, 2.27 + vent * .035, cz, .003, .005, .34,
+            tallMaterials.vent, false);
+        }
+        box(roomGroup, detailCenterX, 1.85, unit.z + .08, .003, .18, .012, tallMaterials.seam, false);
+      }
+    }
   }
   const entryWing = model.items.find(item => item.kind === 'kitchen-wing');
   if (entryWing) {
@@ -80,8 +123,9 @@ function buildKitchen(variant, model) {
   const wing = model.items.find(item => item.name === 'Возврат кухни');
   const wingX = wing.x + wing.w / 2, wingZ = wing.z + wing.d / 2;
   box(roomGroup, wingX, 0.45, wingZ, wing.w, 0.9, wing.d, material.kitchen);
-  box(roomGroup, wingX, 0.92, wingZ, wing.w + 0.04, 0.06, wing.d + 0.04, material.wall);
-  box(roomGroup, wingX, 1.78, wingZ - 0.1, wing.w, 1.64, 0.38, material.upper);
+  const returnOverhang = variant.exploratory ? 0 : 0.04;
+  box(roomGroup, wingX, 0.92, wingZ, wing.w + returnOverhang, 0.06, wing.d + returnOverhang, material.wall);
+  box(roomGroup, wingX, upperCenterY, wingZ - 0.1, wing.w, upperHeight, 0.38, upperMaterial);
   box(roomGroup, wingX, 0.44, wingZ, 0.014, 0.72, 0.014, new THREE.MeshStandardMaterial({ color: 0x89958d }), false);
 }
 
@@ -117,15 +161,19 @@ function buildRoom(variant) {
     label(roomGroup, 'НИЗКАЯ МЕДИА', media.x + media.w / 2, 0.61, media.z + media.d / 2, '#fff', 0.58);
   }
   const boiler = model.items.find(item => item.kind === 'boiler');
-  box(roomGroup, boiler.x + boiler.w / 2, 1.65, boiler.z + boiler.d / 2, boiler.w, 1.35, boiler.d,
-    new THREE.MeshStandardMaterial({ color: 0xf2eee6, roughness: 0.55 }));
-  box(roomGroup, boiler.x + boiler.w + 0.025, 1.65, boiler.z + boiler.d / 2, 0.035, 1.35, boiler.d,
-    new THREE.MeshStandardMaterial({ color: 0xc6beb1, transparent: true, opacity: 0.72 }), false);
-  label(roomGroup, 'КОТЁЛ', boiler.x + boiler.w + 0.07, 2.4, boiler.z + boiler.d / 2, '#a35f48', 0.5);
+  if (!variant.exploratory) {
+    box(roomGroup, boiler.x + boiler.w / 2, 1.65, boiler.z + boiler.d / 2, boiler.w, 1.35, boiler.d,
+      new THREE.MeshStandardMaterial({ color: 0xf2eee6, roughness: 0.55 }));
+    box(roomGroup, boiler.x + boiler.w + 0.025, 1.65, boiler.z + boiler.d / 2, 0.035, 1.35, boiler.d,
+      new THREE.MeshStandardMaterial({ color: 0xc6beb1, transparent: true, opacity: 0.72 }), false);
+    label(roomGroup, 'КОТЁЛ', boiler.x + boiler.w + 0.07, 2.4, boiler.z + boiler.d / 2, '#a35f48', 0.5);
+  }
   for (const appliance of model.items.filter(item => item.kind === 'appliance' || item.kind === 'worktop')) {
     const centerX = appliance.x + appliance.w / 2;
     const centerZ = appliance.z + appliance.d / 2;
-    if (appliance.name === 'Холодильник') {
+    if (appliance.name === 'Холодильник' && variant.exploratory) {
+      continue;
+    } else if (appliance.name === 'Холодильник') {
       box(roomGroup, centerX, 0.91, centerZ, appliance.w * 0.92, 1.82, appliance.d * 0.94, material.dark);
       box(roomGroup, centerX, 1.15, centerZ + appliance.d * 0.43, appliance.w * 0.72, 0.025, 0.018, material.wall);
     } else if (appliance.renderAs === 'under-counter') {
@@ -335,7 +383,10 @@ function choose(index) {
     ? [
       'Четыре стула: два со стороны входа и по одному с каждой стороны стола',
       `Слева: ${fmt(model.metrics.kitchenLeftChairClearance * 100)} см до кухни в убранном положении, ${fmt(model.metrics.kitchenLeftChairPulledClearance * 100)} см при выдвижении на 35 см — проход временно перекрывается`,
-      `Справа от стула до стены только ${fmt(model.metrics.rightChairWallClearance * 100)} см — для полного выдвижения стула места недостаточно`
+      `Справа от стула до стены только ${fmt(model.metrics.rightChairWallClearance * 100)} см — для полного выдвижения стула места недостаточно`,
+      'Мойка и варочная панель — концептуальные; перенос коммуникаций не проверен',
+      'Котёл и трубы сохранены в исходной зоне; вентиляцию и сервисный доступ проверить по документации изготовителя',
+      'Открытая дверь лоджии перекрывает часть холодильника; доступ к фасадам — при закрытой двери'
     ]
     : ['Размеры мебели и проходов сверить обмером', 'Возможный конструктивный выступ не проверен и в геометрию не включён', 'Котёл сохранять доступным; фасад согласовать с инструкцией'];
   document.querySelector('#pros').innerHTML = pros.map(text => `<li>${text}</li>`).join('');
@@ -365,7 +416,8 @@ function renderArchitecturalPlan(model) {
   const tvCallout = layouts[selected].exploratory
     ? `<path d="M${screenX} ${screenY - 5} L${screenX} 490" fill="none" stroke="#142b34" stroke-width="2"/><rect x="${screenX - 40}" y="476" width="80" height="27" rx="5" fill="#152830"/><text x="${screenX}" y="494" class="tv-callout">ТВ · 55″</text>`
     : `<path d="M${calloutX - 25} 81 L${screenX} ${screenY - 5}" fill="none" stroke="#142b34" stroke-width="2"/><rect x="${calloutX - 40}" y="54" width="80" height="29" rx="5" fill="#152830"/><text x="${calloutX}" y="73" class="tv-callout">ТВ · ЭКРАН</text>`;
-  const blocks = model.items.filter(item => item.kind !== 'boiler' && item.kind !== 'screen' && item.kind !== 'kitchen-run')
+  const blocks = model.items.filter(item => item.kind !== 'boiler' && item.kind !== 'screen' && item.kind !== 'kitchen-run'
+    && !(layouts[selected].exploratory && item.name === 'Холодильник'))
     .sort((a, b) => Number(a.kind === 'tv') - Number(b.kind === 'tv')).map(item => {
     const fill = item.kind === 'kitchen' || item.kind === 'kitchen-base' || item.kind === 'worktop-extension' ? '#087f83' : item.kind === 'worktop' ? '#f0d7b4'
       : item.kind === 'chair' ? '#a96036'
@@ -398,12 +450,25 @@ function renderArchitecturalPlan(model) {
   const balconyEnd = balconyStart + room.balcony.width * 100;
   const wallPath = `<path d="M65 45 H${entranceStart} M${entranceEnd} 45 H415 V545 H${balconyEnd} M${balconyStart} 545 H65 V45" fill="none" stroke="#263b39" stroke-width="9" stroke-linecap="square"/>`;
   const boiler = model.items.find(item => item.kind === 'boiler');
-  const boilerMarkup = `<rect x="${boiler.x * 100}" y="${boiler.z * 100}" width="${boiler.w * 100}" height="${boiler.d * 100}" rx="3" fill="#f3eee6" stroke="#a86449" stroke-width="2"/><path d="M${boiler.x * 100 + 7} ${boiler.z * 100 + 8}h${boiler.w * 100 - 14}v${boiler.d * 100 - 16}h-${boiler.w * 100 - 14}" fill="none" stroke="#a86449" stroke-width="1"/><text x="68" y="${boiler.z * 100 + 28}" class="plan-small">КОТЁЛ</text>`;
-  const applianceLabels = model.items.filter(item => item.kind === 'appliance' || item.kind === 'worktop').map(item => {
+  const boilerMarkup = layouts[selected].exploratory ? '' : `<rect x="${boiler.x * 100}" y="${boiler.z * 100}" width="${boiler.w * 100}" height="${boiler.d * 100}" rx="3" fill="#f3eee6" stroke="#a86449" stroke-width="2"/><path d="M${boiler.x * 100 + 7} ${boiler.z * 100 + 8}h${boiler.w * 100 - 14}v${boiler.d * 100 - 16}h-${boiler.w * 100 - 14}" fill="none" stroke="#a86449" stroke-width="1"/><text x="68" y="${boiler.z * 100 + 28}" class="plan-small">КОТЁЛ</text>`;
+  const tallUnitMarkup = (model.tallUnits ?? []).map(unit => {
+    const x = unit.x * 100, y = unit.z * 100, width = unit.w * 100, depth = unit.d * 100;
+    const labelText = unit.appliance === 'Холодильник' ? 'ХОЛОД.' : 'КОТЁЛ';
+    const segments = unit.appliance === 'Холодильник'
+      ? `<path d="M${x + 5} ${y + 16}h${width - 10} M${x + 5} ${y + 48}h${width - 10}" stroke="#c3bfb6" stroke-width="1"/>`
+      : `<path d="M${x + 10} ${y + 10}h${width - 20} M${x + 10} ${y + 14}h${width - 20} M${x + 10} ${y + 18}h${width - 20} M${x + 8} ${y + 39}h${width - 16}" stroke="#a9a69d" stroke-width="1"/>`;
+    const fullTitle = unit.appliance === 'Холодильник' ? 'Холодильник с антресолью' : 'Пенал с котлом';
+    return `<g><title>${fullTitle}</title><rect x="${x}" y="${y}" width="${width}" height="${depth}" rx="2" fill="#f5f1e9" stroke="#777b72" stroke-width="1.5"/>${segments}<text x="${x + width / 2}" y="${y + depth / 2 + 3}" class="plan-small" text-anchor="middle" fill="#263b39">${labelText}</text></g>`;
+  }).join('');
+  const applianceLabels = model.items.filter(item => (item.kind === 'appliance' || item.kind === 'worktop')
+    && !(layouts[selected].exploratory && item.name === 'Холодильник')).map(item => {
     const y = 45 + (item.z + item.d / 2) * 100;
-    const text = item.name === 'Холодильник' && layouts[selected].prototype ? 'ХОЛОДИЛЬНИК · 65 СМ'
-      : item.name === 'Посудомоечная машина 45 см' ? 'ПММ · 45 СМ' : item.name.toUpperCase();
-    return `<rect x="132" y="${y - 10}" width="112" height="19" rx="3" fill="#263b39"/><text x="138" y="${y + 3}" class="appliance-label">${text}</text>`;
+    const text = layouts[selected].exploratory
+      ? ({ 'Варочная панель': 'ПАНЕЛЬ', 'Мойка': 'МОЙКА', 'Рабочая поверхность': 'ПОДГОТОВКА' }[item.name] ?? item.name.toUpperCase())
+      : item.name === 'Холодильник' && layouts[selected].prototype ? 'ХОЛОДИЛЬНИК · 65 СМ'
+        : item.name === 'Посудомоечная машина 45 см' ? 'ПММ · 45 СМ' : item.name.toUpperCase();
+    const labelWidth = layouts[selected].exploratory ? 78 : 112;
+    return `<rect x="132" y="${y - 10}" width="${labelWidth}" height="19" rx="3" fill="#263b39"/><text x="138" y="${y + 3}" class="appliance-label">${text}</text>`;
   }).join('');
    const screenCallout = layouts[selected].exploratory
       ? `<rect x="255" y="505" width="154" height="31" rx="4" fill="#fbfaf7" stroke="#34453c"/><text x="332" y="518" class="plan-small" text-anchor="middle">55″ · ТВ 123 × 70 СМ</text><text x="332" y="530" class="plan-small" text-anchor="middle">${Math.round(model.metrics.tvWallClearance * 100)} СМ ДО ПРАВОЙ СТЕНЫ</text>`
@@ -417,7 +482,7 @@ function renderArchitecturalPlan(model) {
     <path d="M${entranceStart} 45 v-90 M${entranceStart} -45 A90 90 0 0 1 ${entranceEnd} 45" fill="none" stroke="#708276" stroke-width="2"/>
     <path d="M${balconyX} ${balconyY} v-${balconyWidth} M${balconyX} ${balconyY - balconyWidth} a${balconyWidth} ${balconyWidth} 0 0 1 ${balconyWidth} ${balconyWidth}" fill="none" stroke="#708276" stroke-width="2"/>
     <rect x="220" y="548" width="60" height="8" fill="#a9d0d5"/><path d="M250 548V556" stroke="#fff" stroke-width="2"/>
-    <g transform="translate(65 45)">${blocks}</g>
+    <g transform="translate(65 45)">${blocks}${tallUnitMarkup}</g>
     ${applianceLabels}
     <g transform="translate(65 45)">${boilerMarkup}</g>
     <line x1="${screenX}" y1="${screenY}" x2="${sofaX}" y2="${sofaY}" stroke="#1b3640" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#viewArrow)"/>

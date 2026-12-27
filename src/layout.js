@@ -11,7 +11,7 @@ export const layouts = [
   { number: 1, default: true, title: 'Открытая · прямая кухня', short: 'Открытая', kitchen: 'Прямая', area: 17.35, corner: false, description: 'Основной сценарий: открытая прямоугольная комната, прямая кухня слева, гостиная напротив и стол у лоджии.' },
   { number: 2, title: 'Открытая · прямая кухня с доп. рабочей зоной', short: 'Открытая', kitchen: 'Прямая', area: 17.35, counterAtWindow: true, description: 'Та же основная кухня длиной 2,85 м плюс отдельная столешница 135 × 60 см с ящиками у окна. Стол и четыре стула сдвинуты вправо и вверх: свободен маршрут к лоджии и остаётся около 1 м перед новой рабочей зоной.' },
   { number: 3, title: 'Открытая · угловая кухня, диван-разделитель', short: 'Открытая', kitchen: 'Угловая', area: 17.35, corner: true, tvRight: true, floatingSofa: true, description: 'Угловая кухня и свободно стоящий диван-разделитель; проходы требуют проверки по обмеру.' },
-  { number: 4, title: 'Открытая · ТВ у лоджии, диван и стол спиной к спине', short: 'Открытая', kitchen: 'Угловая', area: 17.35, corner: true, exploratory: true, description: 'Сохраняет угловую кухню и котёл. 55″ ТВ у лоджии смотрит на диван 200 × 90 см: спинка вдоль верхнего края, правое шезлонговое крыло направлено к ТВ. Стол 105 × 65 см касается спинки; четыре стула.' }
+  { number: 4, title: 'Открытая · ТВ у лоджии, диван и стол спиной к спине', short: 'Открытая', kitchen: 'Угловая', area: 17.35, corner: true, exploratory: true, description: 'От лоджии к входу: пенал с котлом, встроенный холодильник с антресолью, мойка, рабочая поверхность и варочная панель. 55″ ТВ у лоджии смотрит на диван 200 × 90 см: спинка вдоль верхнего края, правое шезлонговое крыло направлено к ТВ. Стол 105 × 65 см касается спинки; четыре стула.' }
 ];
 
 const footprint = (name, x, z, w, d, kind = 'furniture', extra = {}) => ({ name, x, z, w, d, kind, ...extra });
@@ -98,14 +98,22 @@ function getWindowCounterLayout(option) {
 }
 
 function getExploratoryLayout(option) {
+  const tallUnits = [
+    { appliance: 'Холодильник', x: 0, z: 3.8, w: 0.62, d: 0.6, height: 2.7 },
+    { appliance: 'Котёл', x: 0, z: 4.4, w: 0.62, d: 0.6, height: 2.7 }
+  ];
+  const fridgeUnit = tallUnits.find(unit => unit.appliance === 'Холодильник');
+  const mainRunStart = 0;
+  const mainRunLength = fridgeUnit.z - mainRunStart;
+  const returnRun = footprint('Возврат кухни', 0.62, 0, 0.93, 0.62, 'kitchen', { length: 0.93 });
   const items = [
     footprint('Котёл', 0, 4.4, 0.38, 0.6, 'boiler', { facing: '+x', removableFacade: true }),
-    footprint('Основной ряд кухни', 0, 0, 0.62, 4.35, 'kitchen', { length: 4.35 }),
-    footprint('Холодильник', 0.02, 1.5, 0.58, 0.55, 'appliance'),
-    footprint('Мойка', 0.02, 2.1, 0.58, 0.52, 'appliance'),
-    footprint('Рабочая поверхность', 0.02, 2.66, 0.58, 0.62, 'worktop'),
-    footprint('Варочная панель', 0.02, 3.32, 0.58, 0.5, 'appliance'),
-    footprint('Возврат кухни', 0.62, 0, 0.93, 0.62, 'kitchen', { length: 0.93 }),
+    footprint('Основной ряд кухни', mainRunStart, mainRunStart, 0.62, mainRunLength, 'kitchen', { length: mainRunLength }),
+    footprint('Холодильник', fridgeUnit.x, fridgeUnit.z, fridgeUnit.w, fridgeUnit.d, 'appliance', { builtIn: true }),
+    footprint('Мойка', 0.02, 2.85, 0.58, 0.52, 'appliance'),
+    footprint('Рабочая поверхность', 0.02, 2.19, 0.58, 0.62, 'worktop'),
+    footprint('Варочная панель', 0.02, 1.65, 0.58, 0.5, 'appliance'),
+    returnRun,
     footprint('Диван', 1.5, 2.65, 2, 0.9, 'furniture', { facing: '+z', size: '200×90 см', seatHeight: 0.46, backHeight: 0.90, chaise: { x: 2.8, z: 3.55, w: 0.7, d: 0.55 } }),
     footprint('Телевизор', room.glazing.x + room.glazing.width
       + (room.width - room.glazing.x - room.glazing.width - 1.23) / 2, room.depth - room.wallThickness,
@@ -122,10 +130,15 @@ function getExploratoryLayout(option) {
   const tvFront = tv.z;
   const table = items.find(item => item.name === 'Обеденный стол');
   const topChairPullout = 0.35;
+  const kitchenLength = items
+    .filter(item => item.kind === 'kitchen' || item.kind === 'kitchen-run')
+    .reduce((sum, item) => sum + item.length, 0)
+    + tallUnits.reduce((sum, unit) => sum + unit.d, 0);
   return {
     items,
+    tallUnits,
     metrics: {
-      kitchenLength: 4.35 + 0.93, worktopLength: 0.62, area: option.area, geometricArea: room.width * room.depth,
+      kitchenLength, worktopLength: 0.62, area: option.area, geometricArea: room.width * room.depth,
       tvDistance: Math.hypot((tv.x + tv.w / 2) - seated.x, 1.48 - seated.y, tvFront - seated.z),
       screenWidth: tv.screenWidth, screenHeight: tv.screenHeight,
       tvWallClearance: room.width - (tv.x + tv.w),
