@@ -80,22 +80,22 @@ export function isMovementBlocked(from, to, obstacles, radius = RADIUS, margin =
   return false;
 }
 
-export function createNavigation({ camera, canvas, scene, doors, obstacles, apartment, onRoomChange, onHelpChange }) {
+export function createNavigation({ camera, canvas, obstacles, apartment, touchControls, onRoomChange, onHelpChange }) {
   let yaw = Math.PI, pitch = -.06, locked = false, lockDenied = false, dragging = false;
-  let lastPointerX = 0, lastPointerY = 0, roomId = 'hall';
+  let lastPointerX = 0, lastPointerY = 0, roomId = 'hall', mousePointerId = null;
   const pressed = new Set();
-  const consumed = new Set();
   const pendingTap = new Set();
   const heldDuringPress = new Set();
-  const forward = new THREE.Vector3();
-  const direction = { x: 0, z: 0 };
+  const baseHelp = 'Клик — захват мыши · WASD — ходьба · стрелки/мышь — обзор · Esc — выход';
+  const touchHelp = 'Слева — движение · справа — обзор';
+  const idleHelp = () => touchControls?.isTouchMode() ? touchHelp : baseHelp;
   let lastHelp = '';
   const setHelp = text => {
+    if (touchControls?.isTouchMode()) text = touchHelp;
     if (text === lastHelp) return;
     lastHelp = text;
     onHelpChange?.(text);
   };
-  const baseHelp = 'Клик — захват мыши · WASD — ходьба · стрелки/мышь — обзор · E — дверь · Esc — выход';
   const focusAllowed = () => locked || document.activeElement === canvas;
 
   function updateRoom(nextPosition, previousPosition) {
@@ -121,9 +121,9 @@ export function createNavigation({ camera, canvas, scene, doors, obstacles, apar
     }
   }
 
-  function look(dx, dy) {
-    yaw -= dx * .0022;
-    pitch = THREE.MathUtils.clamp(pitch - dy * .0018, -.72, .72);
+  function look(dx, dy, yawScale = .0022, pitchScale = .0018) {
+    yaw -= dx * yawScale;
+    pitch = THREE.MathUtils.clamp(pitch - dy * pitchScale, -.72, .72);
   }
 
   function syncCameraOrientation() {
@@ -165,14 +165,18 @@ export function createNavigation({ camera, canvas, scene, doors, obstacles, apar
       if (locked) document.exitPointerLock();
       else if (document.activeElement === canvas) canvas.blur();
       pressed.clear();
-      consumed.clear();
       pendingTap.clear();
       heldDuringPress.clear();
+      touchControls?.reset();
       return;
     }
     if (!focusAllowed()) return;
-    const supported = MOVEMENT_KEYS.has(event.code) || event.code.startsWith('Arrow') || event.code === 'KeyE';
+    const supported = MOVEMENT_KEYS.has(event.code) || event.code.startsWith('Arrow');
     if (!supported) return;
+    if (touchControls?.isTouchMode()) {
+      if (event.repeat) return;
+      touchControls.useDesktopInput();
+    }
     event.preventDefault();
     pressed.add(event.code);
     if (!event.repeat && MOVEMENT_KEYS.has(event.code)) heldDuringPress.delete(event.code);
@@ -182,20 +186,9 @@ export function createNavigation({ camera, canvas, scene, doors, obstacles, apar
       if (event.code === 'ArrowUp') pitch = THREE.MathUtils.clamp(pitch + Math.PI / 24, -.72, .72);
       if (event.code === 'ArrowDown') pitch = THREE.MathUtils.clamp(pitch - Math.PI / 24, -.72, .72);
     }
-    if (event.code === 'KeyE' && !event.repeat && !consumed.has('KeyE')) {
-      consumed.add('KeyE');
-      syncCameraOrientation();
-      const position = camera.position;
-      camera.getWorldDirection(forward);
-      direction.x = forward.x;
-      direction.z = forward.z;
-      const prompt = doors.getPrompt(position, direction);
-      if (prompt) doors.requestToggle(prompt.doorId, position, direction);
-    }
   }
   function keyup(event) {
     const wasPressed = pressed.delete(event.code);
-    consumed.delete(event.code);
     if (MOVEMENT_KEYS.has(event.code)) {
       if (wasPressed && focusAllowed() && !heldDuringPress.has(event.code)) {
         pendingTap.add(event.code);
@@ -204,7 +197,8 @@ export function createNavigation({ camera, canvas, scene, doors, obstacles, apar
     }
   }
   function pointerdown(event) {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || event.pointerType !== 'mouse') return;
+    mousePointerId = event.pointerId;
     canvas.focus({ preventScroll: true });
     dragging = !locked;
     lastPointerX = event.clientX;
@@ -213,52 +207,86 @@ export function createNavigation({ camera, canvas, scene, doors, obstacles, apar
       try {
         const request = canvas.requestPointerLock();
         request?.catch?.(() => {
+          if (touchControls?.isTouchMode()) return;
           lockDenied = true;
           setHelp('Захват указателя запрещён; перетащите мышь для обзора, клавиши работают при фокусе сцены.');
         });
       } catch {
+        if (touchControls?.isTouchMode()) return;
         lockDenied = true;
         setHelp('Захват указателя запрещён; перетащите мышь для обзора, клавиши работают при фокусе сцены.');
       }
     } else {
+      if (touchControls?.isTouchMode()) return;
       lockDenied = true;
       setHelp('Pointer Lock не поддерживается; перетащите мышь для обзора, клавиши работают при фокусе сцены.');
     }
   }
   function pointermove(event) {
-    if (locked) look(event.movementX, event.movementY);
-    else if (dragging && document.activeElement === canvas) {
+    if (locked) {
+      if (event.pointerType === 'mouse') look(event.movementX, event.movementY);
+      return;
+    }
+    if (event.pointerId !== mousePointerId) return;
+    if (dragging && document.activeElement === canvas) {
       look(event.clientX - lastPointerX, event.clientY - lastPointerY);
       lastPointerX = event.clientX;
       lastPointerY = event.clientY;
     }
   }
-  function pointerup() { dragging = false; }
+  function pointerup(event) {
+    if (event.pointerId !== mousePointerId) return;
+    dragging = false;
+    mousePointerId = null;
+  }
   function lockchange() {
-    locked = document.pointerLockElement === canvas;
-    lockDenied = false;
+    const pointerLockAcquired = document.pointerLockElement === canvas;
+    locked = pointerLockAcquired && !touchControls?.isTouchMode();
+    if (pointerLockAcquired && touchControls?.isTouchMode()) document.exitPointerLock();
+    if (!touchControls?.isTouchMode()) lockDenied = false;
     pressed.clear();
-    consumed.clear();
     pendingTap.clear();
     heldDuringPress.clear();
-    setHelp(locked ? 'WASD — движение · мышь — обзор · E — дверь · Esc — отпустить мышь' : baseHelp);
+    if (!touchControls?.isTouchMode()) touchControls?.reset();
+    setHelp(locked ? 'WASD — движение · мышь — обзор · Esc — отпустить мышь' : idleHelp());
   }
   function lockerror() {
     locked = false;
-    lockDenied = true;
+    if (touchControls?.isTouchMode()) {
+      lockDenied = false;
+      dragging = false;
+      mousePointerId = null;
+      return;
+    }
+    lockDenied = !touchControls?.isTouchMode();
     pressed.clear();
-    consumed.clear();
     pendingTap.clear();
     heldDuringPress.clear();
-    setHelp('Захват указателя запрещён; перетащите мышь для обзора, клавиши работают при фокусе сцены.');
+    touchControls?.reset();
+    if (!touchControls?.isTouchMode()) {
+      setHelp('Захват указателя запрещён; перетащите мышь для обзора, клавиши работают при фокусе сцены.');
+    }
   }
   function blur() {
     pressed.clear();
-    consumed.clear();
     pendingTap.clear();
     heldDuringPress.clear();
     dragging = false;
+    touchControls?.reset();
   }
+  const unsubscribeModeChange = touchControls?.onModeChange(mode => {
+    pressed.clear();
+    pendingTap.clear();
+    heldDuringPress.clear();
+    if (mode === 'touch') {
+      dragging = false;
+      mousePointerId = null;
+      lockDenied = false;
+      if (locked || document.pointerLockElement === canvas) document.exitPointerLock();
+      locked = false;
+    }
+    setHelp(idleHelp());
+  });
   canvas.addEventListener('pointerdown', pointerdown);
   document.addEventListener('pointermove', pointermove);
   document.addEventListener('pointerup', pointerup);
@@ -273,7 +301,7 @@ export function createNavigation({ camera, canvas, scene, doors, obstacles, apar
   function update(delta) {
     const dt = Math.min(.05, Math.max(0, delta));
     const oldPosition = { x: camera.position.x, z: camera.position.z };
-    const isActive = focusAllowed();
+    const isActive = focusAllowed() && !touchControls?.isTouchMode();
     if (isActive) {
       for (const code of MOVEMENT_KEYS) {
         if (pressed.has(code)) heldDuringPress.add(code);
@@ -292,24 +320,19 @@ export function createNavigation({ camera, canvas, scene, doors, obstacles, apar
         pendingTap.clear();
       }
     }
+    if (touchControls) {
+      const input = touchControls.read();
+      if (input.magnitude > 0) {
+        moveDistance(input.forward, input.right, WALK_SPEED * dt * input.magnitude);
+      }
+      if (input.lookX || input.lookY) look(input.lookX, input.lookY, .0085, .005);
+    }
     updateRoom({ x: camera.position.x, z: camera.position.z }, oldPosition);
-    const doorMoved = doors.update(dt, camera.position);
     syncCameraOrientation();
-    const f = camera.getWorldDirection(forward);
-    const prompt = doors.getPrompt(camera.position, { x: f.x, z: f.z });
-    setHelp(prompt
-      ? prompt.state === 'moving'
-        ? 'Створка движется; дождитесь остановки · WASD — ходьба · Esc'
-        : prompt.state === 'paused'
-          ? 'Дверь на паузе; продолжит движение при свободном ходе · WASD · Esc'
-          : prompt.state === 'rejected'
-            ? `Отказ: ${prompt.reason} E — повторить`
-            : `${prompt.action === 'open' ? 'E — открыть дверь' : 'E — закрыть дверь'} · WASD · Esc`
-      : (locked ? 'WASD — движение · мышь — обзор · E — дверь · Esc — отпустить мышь'
+    setHelp(locked ? 'WASD — движение · мышь — обзор · Esc — отпустить мышь'
         : lockDenied
-          ? 'WASD — ходьба · мышь/стрелки — обзор · E — дверь · Esc — снять фокус'
-          : baseHelp));
-    return doorMoved;
+          ? 'WASD — ходьба · мышь/стрелки — обзор · Esc — снять фокус'
+          : idleHelp());
   }
 
   return {
@@ -324,6 +347,8 @@ export function createNavigation({ camera, canvas, scene, doors, obstacles, apar
       document.removeEventListener('pointerlockerror', lockerror);
       window.removeEventListener('blur', blur);
       canvas.removeEventListener('blur', blur);
+      unsubscribeModeChange?.();
+      touchControls?.dispose();
     }
   };
 }

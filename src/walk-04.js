@@ -6,12 +6,13 @@ import { apartment, getRoomLabel, kitchenLayout, recordMeasuredBounds } from './
 import { buildArchitecture } from './walkthrough/architecture.js';
 import { createDoors } from './walkthrough/doors.js';
 import { createNavigation } from './walkthrough/navigation.js';
+import { createTouchControls } from './walkthrough/touch-controls.js';
 import { buildRooms } from './walkthrough/rooms.js';
-import './walk-04.css';
 
 const model = kitchenLayout;
 const materials = createMaterials();
 const scene = new THREE.Scene();
+const sceneElement = document.querySelector('.walk-scene');
 scene.background = new THREE.Color('#dce7e8');
 scene.fog = new THREE.Fog('#dce7e8', 12, 25);
 const camera = new THREE.PerspectiveCamera(72, 1, .05, 35);
@@ -55,15 +56,6 @@ function addObstacle(obstacle) {
   if (obstacles.has(obstacle.id)) throw new Error(`Duplicate obstacle id: ${obstacle.id}`);
   obstacles.set(obstacle.id, obstacle);
 }
-function updateObstacle(id, bounds) {
-  const obstacle = obstacles.get(id);
-  if (!obstacle) throw new Error(`Unknown obstacle id: ${id}`);
-  Object.assign(obstacle, bounds);
-}
-function removeObstacle(id) {
-  obstacles.delete(id);
-}
-
 const contactShadowFactories = new WeakMap();
 /**
  * @param {{group: THREE.Object3D, id: string, x: number, z: number,
@@ -86,18 +78,78 @@ for (const object of kitchen.objects) {
 }
 const architecture = buildArchitecture({ scene, apartment, materials, addObstacle });
 const rooms = buildRooms({ scene, apartment, materials, addObstacle, addContactShadow });
-const doors = createDoors({
-  scene, definitions: architecture.doorDefinitions, addObstacle, updateObstacle,
-  camera, obstacles
+createDoors({
+  scene, definitions: architecture.doorDefinitions, addObstacle
 });
 const canvas = renderer.domElement;
 const help = document.querySelector('#walkHelp');
 const roomLabel = document.querySelector('#walkRoom');
+const fullscreenButton = document.querySelector('#walkFullscreen');
+const touchControls = createTouchControls({
+  stick: document.querySelector('#touchStick'),
+  lookSurface: document.querySelector('#touchLook')
+});
+const touchCapable = navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches;
+document.documentElement.classList.toggle('touch-capable', touchCapable);
+if (touchCapable) {
+  help.textContent = 'Слева — движение · справа — обзор';
+}
 const navigation = createNavigation({
-  camera, canvas, scene, doors, obstacles, apartment,
+  camera, canvas, obstacles, apartment, touchControls,
   onRoomChange: label => { roomLabel.textContent = label; },
   onHelpChange: text => { if (help.textContent !== text) help.textContent = text; }
 });
+
+const standardFullscreenRequest = typeof sceneElement.requestFullscreen === 'function'
+  && document.fullscreenEnabled !== false;
+const webkitFullscreenRequest = typeof sceneElement.webkitRequestFullscreen === 'function'
+  && document.webkitFullscreenEnabled !== false;
+const requestFullscreen = standardFullscreenRequest
+  ? sceneElement.requestFullscreen.bind(sceneElement)
+  : webkitFullscreenRequest ? sceneElement.webkitRequestFullscreen.bind(sceneElement) : null;
+const standardFullscreenExit = document.exitFullscreen?.bind(document);
+const webkitFullscreenExit = document.webkitExitFullscreen?.bind(document);
+const exitFullscreen = standardFullscreenRequest
+  ? standardFullscreenExit ?? webkitFullscreenExit
+  : webkitFullscreenRequest ? webkitFullscreenExit ?? standardFullscreenExit : null;
+const fullscreenSupported = Boolean(requestFullscreen && exitFullscreen);
+fullscreenButton.hidden = !fullscreenSupported;
+function isSceneFullscreen() {
+  return document.fullscreenElement === sceneElement || document.webkitFullscreenElement === sceneElement;
+}
+function syncFullscreenButton() {
+  const active = isSceneFullscreen();
+  fullscreenButton.setAttribute('aria-pressed', String(active));
+  fullscreenButton.setAttribute('aria-label', active ? 'Выйти из полноэкранного режима' : 'Развернуть сцену на весь экран');
+  fullscreenButton.title = active ? 'Выйти из полноэкранного режима' : 'На весь экран';
+}
+async function toggleFullscreen() {
+  if (!fullscreenSupported) return;
+  try {
+    if (isSceneFullscreen()) {
+      await exitFullscreen();
+    } else {
+      if (document.pointerLockElement === canvas) document.exitPointerLock();
+      await requestFullscreen();
+    }
+  } catch {
+    if (!isSceneFullscreen()) fullscreenButton.hidden = true;
+  }
+  syncFullscreenButton();
+}
+function handleFullscreenError() {
+  if (!isSceneFullscreen()) fullscreenButton.hidden = true;
+  syncFullscreenButton();
+}
+fullscreenButton.addEventListener('click', event => {
+  event.preventDefault();
+  event.stopPropagation();
+  toggleFullscreen();
+});
+document.addEventListener('fullscreenchange', syncFullscreenButton);
+document.addEventListener('webkitfullscreenchange', syncFullscreenButton);
+document.addEventListener('fullscreenerror', handleFullscreenError);
+document.addEventListener('webkitfullscreenerror', handleFullscreenError);
 
 // Fixtures are built into their owning room before the canonical measurement
 // pass. Only the ceiling pieces that have no existing room-model lamp are
@@ -153,7 +205,7 @@ const practicals = [
   { room: 'bedroom-child', name: 'child-bedroom-desk-task', color: 0xffe1bd, intensity: 1.5, range: 1.9, position: [6.40, 1.26, 3.98] },
   { room: 'bedroom-child', name: 'child-bedroom-night-light', color: 0xffc987, intensity: .3, range: 1.8, position: [5.15, .68, .89] },
   { room: 'bathroom', name: 'bathroom-ceiling-soft', color: 0xfff0dc, intensity: 2.8, range: 3.0, position: [-2.2, 2.61, -.48] },
-  { room: 'bathroom', name: 'bathroom-mirror-even-wash', color: 0xfff0df, intensity: 1.1, range: 1.7, position: [-2.23, 1.92, .60] },
+   { room: 'bathroom', name: 'bathroom-mirror-even-wash', color: 0xfff0df, intensity: 1.1, range: 1.7, position: [-1.75, 1.92, .60] },
   { room: 'wc', name: 'wc-ceiling-soft', color: 0xfff0dc, intensity: 2.2, range: 2.6, position: [5.35, 2.61, -.58] },
   { room: 'wc', name: 'wc-mirror-soft', color: 0xfff0df, intensity: .95, range: 1.6, position: [5.24, 1.78, .15] },
   { room: 'loggia', name: 'loggia-weatherproof-ceiling', color: 0xffe8ce, intensity: 1.1, range: 2.4, position: [1.62, 2.59, 5.70] }
@@ -387,17 +439,25 @@ let last = performance.now();
 function frame(now) {
   const delta = Math.min(.05, (now - last) / 1000);
   last = now;
-  if (navigation.update(delta)) renderer.shadowMap.needsUpdate = true;
+  navigation.update(delta);
   updateRoomLightPool(delta);
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
 function resize() {
-  const width = innerWidth, height = innerHeight;
+  const width = Math.max(1, sceneElement.clientWidth);
+  const height = Math.max(1, sceneElement.clientHeight);
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.6);
+  if (renderer.getPixelRatio() !== pixelRatio) renderer.setPixelRatio(pixelRatio);
   renderer.setSize(width, height, false);
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
 }
-addEventListener('resize', resize);
+const resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
+resizeObserver?.observe(sceneElement);
+window.addEventListener('resize', resize, { passive: true });
+window.visualViewport?.addEventListener('resize', resize, { passive: true });
+document.addEventListener('fullscreenchange', resize);
+document.addEventListener('webkitfullscreenchange', resize);
 resize();
 requestAnimationFrame(frame);

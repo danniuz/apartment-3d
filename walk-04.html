@@ -2,8 +2,10 @@
 <html lang="ru">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#e9e5da" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/walk-04.css" />
     <title>Вариант 04 · 3D walkthrough</title>
   </head>
   <body class="walk-body">
@@ -11,7 +13,20 @@
       <canvas id="walkCanvas" tabindex="0" aria-label="3D-сцена квартиры. Нажмите или сфокусируйте сцену, чтобы управлять обзором и перемещением."></canvas>
       <a class="walk-back" href="./#04"><span aria-hidden="true">←</span> К планировкам</a>
       <div class="walk-caption"><span class="walk-kicker">ВАРИАНТ 04 · WALKTHROUGH</span><strong id="walkRoom">Прихожая / коридор</strong></div>
-      <p class="walk-help" id="walkHelp" aria-live="polite">Клик — захват мыши · WASD — движение · ←/→/↑/↓ — обзор · E — дверь · Esc — освободить</p>
+      <button class="walk-fullscreen" id="walkFullscreen" type="button" aria-label="Развернуть сцену на весь экран" aria-pressed="false" title="На весь экран">
+        <svg class="fullscreen-expand" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8 4H4v4M16 4h4v4M20 16v4h-4M4 16v4h4" />
+          <path d="M4 4l6 6M20 4l-6 6M20 20l-6-6M4 20l6-6" />
+        </svg>
+        <svg class="fullscreen-collapse" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+        </svg>
+      </button>
+      <p class="walk-help" id="walkHelp" aria-live="polite">Нажмите или коснитесь для управления обзором и перемещением</p>
+      <div class="touch-controls" aria-label="Сенсорное управление">
+        <div class="touch-stick" id="touchStick" aria-label="Стик движения"><span></span></div>
+        <div class="touch-look" id="touchLook" aria-label="Свайп для обзора"></div>
+      </div>
       <p class="walk-disclosure">Размеры и детали предварительные; требуется обмер.</p>
     </main>
     <script type="module" src="/src/walk-04.js"></script>

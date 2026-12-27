@@ -6,8 +6,7 @@ import { getWallCenterline, getRoomWorldBounds } from './apartment-layout.js';
  * toRoomId: string, wallSegmentId: string, hinge: {x: number, z: number},
  * widthM: number, baseY: number, heightM: number, thicknessM: number,
  * collisionThicknessM: number, closedAngle: number,
- * openAngle: number, defaultState: ('open'|'closed'),
- * sweep: {minX: number, maxX: number, minZ: number, maxZ: number}}} DoorDefinition
+ * openAngle: number, defaultState: ('open'|'closed')}} DoorDefinition
  */
 
 const WALL_HEIGHT = 2.7;
@@ -53,12 +52,13 @@ function openingDistance(segment, opening) {
   return endAlong >= startAlong ? opening.offsetM : total - opening.offsetM - opening.widthM;
 }
 function hingeAtEnd(id) {
-  return id === 'bathroom-door' || id === 'wc-door' || id === 'kitchen-door'
+  return id === 'kitchen-door'
     || id === 'bedroom-main-door';
 }
 function swingFor(id) {
-  return id === 'bathroom-door' || id === 'bedroom-child-door'
-    ? -Math.PI / 2 : Math.PI / 2;
+  if (id === 'bathroom-door') return Math.PI / 2;
+  if (id === 'wc-door' || id === 'bedroom-child-door') return -Math.PI / 2;
+  return Math.PI / 2;
 }
 function doorAngles(line, id) {
   const dx = Math.sign(line.end.x - line.start.x);
@@ -476,7 +476,6 @@ export function buildArchitecture({ scene, apartment, materials: sharedMaterials
     const openingWidth = opening.widthM - hingeInset * 2;
     if (openingWidth < .5) throw new RangeError(`Door opening ${opening.id} is too narrow after jamb reveal`);
     const alongStart = openingDistance(line, opening) + hingeInset;
-    const start = segmentPoint(line, alongStart);
     const endHinge = hingeAtEnd(opening.id);
     const hinge = segmentPoint(line, alongStart + (endHinge ? openingWidth : 0));
     const { closed: closedAngle, open: openAngle } = doorAngles(line, opening.id);
@@ -485,11 +484,6 @@ export function buildArchitecture({ scene, apartment, materials: sharedMaterials
     const pivotOffset = wall.thicknessM / 2 + collisionThicknessM / 2 + .004;
     hinge.x += normal.x * pivotOffset;
     hinge.z += normal.z * pivotOffset;
-    const end = segmentPoint(line, alongStart + openingWidth);
-    const sweep = { minX: Math.min(start.x, end.x, hinge.x) - openingWidth,
-      maxX: Math.max(start.x, end.x, hinge.x) + openingWidth,
-      minZ: Math.min(start.z, end.z, hinge.z) - openingWidth,
-      maxZ: Math.max(start.z, end.z, hinge.z) + openingWidth };
     return {
       id: opening.id, kind: opening.kind === 'balcony-door' ? 'balcony' : 'interior',
       fromRoomId: opening.fromRoomId, toRoomId: opening.toRoomId,
@@ -499,7 +493,7 @@ export function buildArchitecture({ scene, apartment, materials: sharedMaterials
       heightM: opening.kind === 'balcony-door' ? 2.42 : 2.04,
       closedAngle,
       openAngle,
-      defaultState: opening.id === 'kitchen-door' ? 'open' : 'closed', sweep
+      defaultState: 'open'
     };
   });
   root.traverse(object => {

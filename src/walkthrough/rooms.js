@@ -456,19 +456,19 @@ export function buildRooms({ scene, apartment, materials, addObstacle, addContac
     api.cylinder('bathroom-wc-flush-button', toiletX, 1.125, -1.54, .026, .016, silver);
     api = makeItem(root, id, 'bathroom-lower-wall-vanity');
     for (let row = 0; row < 3; row++) for (let col = 0; col < 5; col++) {
-      box(api, `bathroom-vanity-splash-tile-${row + 1}-${col + 1}`, -2.55 + col * .16, 1.12 + row * .16, .714,
+      box(api, `bathroom-vanity-splash-tile-${row + 1}-${col + 1}`, -2.07 + col * .16, 1.12 + row * .16, .714,
         .154, .154, .012, ceramic);
     }
-    cabinet(api, 'bathroom-protected-oak-vanity', -2.23, .51, .84, .42, .78, materials.oak, 'north');
-    vessel(api, 'bathroom-vanity-formed-basin', -2.23, .51, .62, .35, .78, .98, ceramic, 'other');
-    faucet(api, 'bathroom-basin-single-lever-mixer', -2.23, .98, .64, 'north');
-    mirror(api, 'bathroom-silver-mirror', -2.23, 1.48, .695, .70, .72, 'south');
-    wallLamp(api, 'bathroom-mirror-light', -2.23, 1.92, .695, true, 'horizontal');
+    cabinet(api, 'bathroom-protected-oak-vanity', -1.75, .51, .84, .42, .78, materials.oak, 'north');
+    vessel(api, 'bathroom-vanity-formed-basin', -1.75, .51, .62, .35, .78, .98, ceramic, 'other');
+    faucet(api, 'bathroom-basin-single-lever-mixer', -1.75, .98, .64, 'north');
+    mirror(api, 'bathroom-silver-mirror', -1.75, 1.48, .695, .70, .72, 'south');
+    wallLamp(api, 'bathroom-mirror-light', -1.75, 1.92, .695, true, 'horizontal');
     api = makeItem(root, id, 'bathroom-mounted-accessories');
-    box(api, 'bathroom-towel-rail-wall-plates', -1.58, 1.22, .70, .38, .045, .035, materials.brass);
-    between(api, 'bathroom-towel-rail-bar', [-1.76, 1.19, .67], [-1.40, 1.19, .67], .012, materials.brass);
-    box(api, 'bathroom-robe-hook-base', -1.53, 1.62, .70, .065, .065, .035, materials.oak, 'other', .02);
-    between(api, 'bathroom-robe-hook', [-1.53, 1.60, .67], [-1.53, 1.58, .61], .012, materials.brass);
+    box(api, 'bathroom-towel-rail-wall-plates', -2.86, 1.22, .70, .38, .045, .035, materials.brass);
+    between(api, 'bathroom-towel-rail-bar', [-3.04, 1.19, .67], [-2.68, 1.19, .67], .012, materials.brass);
+    box(api, 'bathroom-robe-hook-base', -2.86, 1.62, .70, .065, .065, .035, materials.oak, 'other', .02);
+    between(api, 'bathroom-robe-hook', [-2.86, 1.60, .67], [-2.86, 1.58, .61], .012, materials.brass);
   }
 
   // Main bedroom: horizontal bed axis X, head at x=-.16, foot at -2.28.
@@ -608,13 +608,13 @@ export function buildRooms({ scene, apartment, materials, addObstacle, addContac
   {
     const id = 'wc', root = makeRoom(id);
     let api = makeItem(root, id, 'wc-back-wall-toilet');
-    const x = 5.62, z = -1.12;
-    vessel(api, 'wc-open-porcelain-pan', x, z, .44, .58, .18, .43, ceramic);
-    annulus(api, 'wc-open-seat-ring', x, .455, z, .46, .60, .30, .43, .035, ceramic);
-    box(api, 'wc-wall-carrier-shroud-to-floor', x, .295, -1.475, .36, .59, .19,
+    const x = 5.59, z = -1.02;
+    vessel(api, 'wc-open-porcelain-pan', x, z, .58, .44, .18, .43, ceramic);
+    annulus(api, 'wc-open-seat-ring', x, .455, z, .60, .46, .43, .30, .035, ceramic);
+    box(api, 'wc-wall-carrier-shroud-to-floor', 5.89, .295, z, .19, .59, .36,
       materials.ivory, 'fixture', .035);
-    box(api, 'wc-cistern', x, .84, -1.46, .43, .50, .20, ceramic, 'fixture', .05);
-    api.cylinder('wc-flush-button', x, 1.105, -1.54, .025, .016, silver);
+    box(api, 'wc-cistern', 5.89, .84, z, .20, .50, .43, ceramic, 'fixture', .05);
+    api.cylinder('wc-flush-button', 5.89, 1.098, z, .025, .016, silver);
     api = makeItem(root, id, 'wc-lower-wall-mini-vanity');
     cabinet(api, 'wc-compact-closed-vanity', 5.24, .08, .46, .36, .68, materials.oak, 'north');
     vessel(api, 'wc-formed-hand-basin', 5.24, .08, .46, .32, .68, .86, ceramic, 'other');
